@@ -1,0 +1,134 @@
+@model CreateExamViewModel
+@{
+    var examId = (int)ViewBag.ExamId;
+    var examTitle = ViewBag.ExamTitle as string;
+    var categories = ViewBag.Categories as List<string> ?? new List<string>();
+    var selectedCategory = ViewBag.SelectedCategory as string;
+    ViewData["Title"] = $"Soruları Düzenle - {examTitle}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-9">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0">
+                    <i class="bi bi-pencil-square me-2"></i>Soruları Düzenle: @examTitle
+                </h4>
+            </div>
+            <div class="card-body p-4">
+
+                <!-- Kategori Filtreleme -->
+                <div class="card bg-light border-0 mb-3">
+                    <div class="card-body py-2">
+                        <form asp-action="EditExamQuestions" asp-route-id="@examId" method="get"
+                              class="row g-2 align-items-center">
+                            <div class="col-auto">
+                                <label class="col-form-label fw-semibold small">
+                                    <i class="bi bi-funnel me-1"></i>Filtrele:
+                                </label>
+                            </div>
+                            <div class="col-auto">
+                                <select name="category" class="form-select form-select-sm" style="min-width: 180px;">
+                                    <option value="">-- Tüm Kategoriler --</option>
+                                    @foreach (var cat in categories)
+                                    {
+                                        <option value="@cat" selected="@(selectedCategory == cat)">@cat</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-search me-1"></i>Filtrele
+                                </button>
+                            </div>
+                            @if (!string.IsNullOrEmpty(selectedCategory))
+                            {
+                                <div class="col-auto">
+                                    <a asp-action="EditExamQuestions" asp-route-id="@examId"
+                                       class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-x-circle me-1"></i>Temizle
+                                    </a>
+                                </div>
+                            }
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Soru Seçim Formu -->
+                <form asp-action="EditExamQuestions" asp-route-id="@examId" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <span asp-validation-for="SelectedQuestionIds" class="text-danger small d-block mb-2"></span>
+
+                    @if (!Model.AvailableQuestions.Any())
+                    {
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle me-2"></i>Bu kategoride soru bulunamadı.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 50px;">
+                                            <input type="checkbox" id="selectAll" class="form-check-input" />
+                                        </th>
+                                        <th>Soru</th>
+                                        <th style="width: 120px;">Kategori</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (int i = 0; i < Model.AvailableQuestions.Count; i++)
+                                    {
+                                        var q = Model.AvailableQuestions[i];
+                                        <tr class="@(q.IsSelected ? "table-success" : "")">
+                                            <td>
+                                                <input type="checkbox" name="SelectedQuestionIds"
+                                                       value="@q.QuestionId"
+                                                       class="form-check-input question-checkbox"
+                                                       @(q.IsSelected ? "checked" : "") />
+                                            </td>
+                                            <td>@q.Content</td>
+                                            <td><span class="badge bg-secondary">@q.Category</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <p class="text-muted small">
+                            <span id="selectedCount">0</span> / @Model.AvailableQuestions.Count soru seçili
+                        </p>
+                    }
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-warning">
+                            <i class="bi bi-check-circle me-1"></i>Değişiklikleri Kaydet
+                        </button>
+                        <a asp-action="Exams" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Geri Dön
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('selectAll')?.addEventListener('change', function () {
+            document.querySelectorAll('.question-checkbox').forEach(cb => cb.checked = this.checked);
+            updateCount();
+        });
+        function updateCount() {
+            const c = document.querySelectorAll('.question-checkbox:checked').length;
+            const el = document.getElementById('selectedCount');
+            if (el) el.textContent = c;
+        }
+        document.querySelectorAll('.question-checkbox').forEach(cb => cb.addEventListener('change', updateCount));
+        updateCount();
+    </script>
+}

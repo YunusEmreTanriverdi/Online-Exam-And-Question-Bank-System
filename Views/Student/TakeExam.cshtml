@@ -1,0 +1,262 @@
+@model TakeExamViewModel
+@{
+    ViewData["Title"] = Model.ExamTitle + " - Sınav";
+    Layout = "_Layout";
+}
+
+<div class="row">
+    <!-- Sınav İçeriği -->
+    <div class="col-lg-9">
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="bi bi-journal-text me-2"></i>@Model.ExamTitle</h4>
+                <!-- Geri Sayım Sayacı -->
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-clock-history me-2 fs-5"></i>
+                    <span id="timer" class="badge bg-light text-dark fs-5 px-3 py-2">
+                        @Model.DurationInMinutes:00
+                    </span>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <form id="examForm" asp-controller="Student" asp-action="SubmitExam" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ExamId" value="@Model.ExamId" />
+
+                    @for (int i = 0; i < Model.Questions.Count; i++)
+                    {
+                        var question = Model.Questions[i];
+                        <div class="card mb-4 question-card border" id="question-card-@question.QuestionId">
+                            <div class="card-header bg-light">
+                                <strong>Soru @(i + 1) / @Model.Questions.Count</strong>
+                            </div>
+                            <div class="card-body">
+                                <p class="fs-5 mb-3">@question.Content</p>
+
+                                <div class="list-group">
+                                    @foreach (var option in new[] { ("A", question.OptionA), ("B", question.OptionB), ("C", question.OptionC), ("D", question.OptionD) })
+                                    {
+                                        <label class="list-group-item list-group-item-action d-flex align-items-center py-3 option-label"
+                                               style="cursor: pointer;" for="answer_@(question.QuestionId)_@option.Item1">
+                                            <input type="radio"
+                                                   name="Answers[@question.QuestionId]"
+                                                   id="answer_@(question.QuestionId)_@option.Item1"
+                                                   value="@option.Item1"
+                                                   class="form-check-input me-3 answer-radio"
+                                                   data-question-id="@question.QuestionId" />
+                                            <span class="badge bg-secondary me-2">@option.Item1</span>
+                                            <span>@option.Item2</span>
+                                        </label>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="text-center">
+                        <button type="submit" id="submitBtn" class="btn btn-success btn-lg px-5"
+                                onclick="return confirm('Sınavı tamamlamak istediğinize emin misiniz?');">
+                            <i class="bi bi-check-circle me-2"></i>Sınavı Tamamla
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Soru Navigasyonu -->
+    <div class="col-lg-3">
+        <div class="card shadow-sm border-0 position-sticky" style="top: 80px;">
+            <div class="card-header bg-dark text-white">
+                <h6 class="mb-0"><i class="bi bi-list-ol me-2"></i>Soru Haritası</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2">
+                    @for (int i = 0; i < Model.Questions.Count; i++)
+                    {
+                        var q = Model.Questions[i];
+                        <a href="#question-card-@q.QuestionId"
+                           class="btn btn-outline-secondary btn-sm question-nav-btn"
+                           id="nav-btn-@q.QuestionId"
+                           style="width: 42px; height: 42px; display: flex; align-items: center; justify-content: center;">
+                            @(i + 1)
+                        </a>
+                    }
+                </div>
+                <hr />
+                <div class="small text-muted">
+                    <span class="badge bg-success me-1">&nbsp;</span> Cevaplandı:
+                    <strong id="answeredCount">0</strong> / @Model.Questions.Count
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // =====================================================
+        // SINAV ZAMANLAYICI VE LOCALSTORAGE YÖNETİMİ
+        // =====================================================
+
+        (function () {
+            'use strict';
+
+            const EXAM_ID = @Model.ExamId;
+            const DURATION_MINUTES = @Model.DurationInMinutes;
+            const STORAGE_KEY = `exam_answers_${EXAM_ID}`;
+            const TIMER_KEY = `exam_timer_${EXAM_ID}`;
+            const timerElement = document.getElementById('timer');
+            const examForm = document.getElementById('examForm');
+
+            // --- 1. LOCALSTORAGE: Cevapları Kaydet ve Geri Yükle ---
+
+            /**
+             * İşaretlenen cevabı LocalStorage'a kaydeder.
+             */
+            function saveAnswerToStorage(questionId, answer) {
+                try {
+                    let answers = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+                    answers[questionId] = answer;
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(answers));
+                    updateQuestionNav();
+                } catch (e) {
+                    console.error("Cevap kaydedilemedi:", e);
+                }
+            }
+
+            /**
+             * Sayfa yüklendiğinde LocalStorage'dan cevapları geri yükler.
+             * Bu, F5/yenileme durumunda veri kaybını önler.
+             */
+            function restoreAnswersFromStorage() {
+                try {
+                    let answers = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+                    for (let questionId in answers) {
+                        let radio = document.querySelector(
+                            `input[name="Answers[${questionId}]"][value="${answers[questionId]}"]`
+                        );
+                        if (radio) {
+                            radio.checked = true;
+                        }
+                    }
+                } catch (e) {
+                    console.error("Cevaplar yüklenirken bir hata oluştu:", e);
+                }
+                updateQuestionNav();
+            }
+
+            /**
+             * Sınav submit edilince LocalStorage'ı temizler.
+             */
+            function clearStorage() {
+                try {
+                    localStorage.removeItem(STORAGE_KEY);
+                    localStorage.removeItem(TIMER_KEY);
+                } catch (e) {
+                    console.error("Storage temizlenemedi:", e);
+                }
+            }
+
+            // --- 2. GERİ SAYIM SAYACI ---
+
+            /**
+             * Kalan süreyi hesaplar ve başlatır.
+             * Sayfa yenilendiğinde timer kaldığı yerden devam eder.
+             */
+            function initTimer() {
+                let endTime = localStorage.getItem(TIMER_KEY);
+
+                if (!endTime) {
+                    // İlk kez: bitiş zamanını hesapla ve kaydet
+                    endTime = Date.now() + (DURATION_MINUTES * 60 * 1000);
+                    localStorage.setItem(TIMER_KEY, endTime.toString());
+                } else {
+                    endTime = parseInt(endTime);
+                }
+
+                function tick() {
+                    let remaining = endTime - Date.now();
+
+                    if (remaining <= 0) {
+                        // Süre bitti! Formu otomatik gönder
+                        timerElement.textContent = '00:00';
+                        timerElement.classList.remove('bg-light', 'text-dark', 'bg-warning');
+                        timerElement.classList.add('bg-danger', 'text-white');
+                        clearStorage();
+                        alert('Süre doldu! Sınavınız otomatik olarak gönderiliyor.');
+                        examForm.submit();
+                        return;
+                    }
+
+                    let totalSeconds = Math.floor(remaining / 1000);
+                    let minutes = Math.floor(totalSeconds / 60);
+                    let seconds = totalSeconds % 60;
+
+                    timerElement.textContent =
+                        String(minutes).padStart(2, '0') + ':' +
+                        String(seconds).padStart(2, '0');
+
+                    // Son 1 dakikada uyarı rengi
+                    if (totalSeconds <= 60) {
+                        timerElement.classList.remove('bg-light', 'text-dark', 'bg-warning');
+                        timerElement.classList.add('bg-danger', 'text-white');
+                    } else if (totalSeconds <= 300) {
+                        timerElement.classList.remove('bg-light', 'text-dark');
+                        timerElement.classList.add('bg-warning', 'text-dark');
+                    }
+
+                    setTimeout(tick, 1000);
+                }
+
+                tick();
+            }
+
+            // --- 3. SORU NAVİGASYON HARİTASINI GÜNCELLE ---
+
+            function updateQuestionNav() {
+                try {
+                    let answers = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+                    let answeredCount = 0;
+
+                    document.querySelectorAll('.question-nav-btn').forEach(btn => {
+                        let qId = btn.id.replace('nav-btn-', '');
+                        if (answers[qId]) {
+                            btn.classList.remove('btn-outline-secondary');
+                            btn.classList.add('btn-success');
+                            answeredCount++;
+                        } else {
+                            btn.classList.remove('btn-success');
+                            btn.classList.add('btn-outline-secondary');
+                        }
+                    });
+
+                    let counter = document.getElementById('answeredCount');
+                    if (counter) counter.textContent = answeredCount;
+                } catch (e) {
+                    console.error("Navigasyon güncellenemedi:", e);
+                }
+            }
+
+            // --- 4. EVENT LISTENERS ---
+
+            // Her cevap değişikliğinde LocalStorage'a kaydet
+            document.querySelectorAll('.answer-radio').forEach(radio => {
+                radio.addEventListener('change', function () {
+                    saveAnswerToStorage(this.dataset.questionId, this.value);
+                });
+            });
+
+            // Form gönderildiğinde LocalStorage'ı temizle
+            examForm.addEventListener('submit', function (e) {
+                // Submit işlemini engellemeden çalışır
+                clearStorage();
+            });
+
+            // --- 5. BAŞLAT ---
+            restoreAnswersFromStorage();
+            initTimer();
+
+        })();
+    </script>
+}

@@ -1,0 +1,194 @@
+@model CreateExamViewModel
+@{
+    ViewData["Title"] = "Yeni Sınav Oluştur";
+    var categories = ViewBag.Categories as List<string> ?? new List<string>();
+    var selectedCategory = ViewBag.SelectedCategory as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-9">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0"><i class="bi bi-journal-plus me-2"></i>Yeni Sınav Oluştur</h4>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="CreateExam" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-8">
+                            <label asp-for="Title" class="form-label fw-semibold"></label>
+                            <input asp-for="Title" class="form-control" placeholder="Örn: Genel Kültür Sınavı" />
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DurationInMinutes" class="form-label fw-semibold"></label>
+                            <div class="input-group">
+                                <input asp-for="DurationInMinutes" class="form-control" type="number" min="1" max="300" />
+                                <span class="input-group-text">dakika</span>
+                            </div>
+                            <span asp-validation-for="DurationInMinutes" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <h5 class="mb-3"><i class="bi bi-check2-square me-2"></i>Soru Seçimi</h5>
+                </form>
+
+                <!-- Kategori Filtreleme (form dışında, GET ile çalışır) -->
+                <div class="card bg-light border-0 mb-3">
+                    <div class="card-body py-2">
+                        <form asp-action="CreateExam" method="get" class="row g-2 align-items-center">
+                            <div class="col-auto">
+                                <label class="col-form-label fw-semibold small">
+                                    <i class="bi bi-funnel me-1"></i>Kategoriye Göre Filtrele:
+                                </label>
+                            </div>
+                            <div class="col-auto">
+                                <select name="category" class="form-select form-select-sm" style="min-width: 180px;">
+                                    <option value="">-- Tüm Kategoriler --</option>
+                                    @foreach (var cat in categories)
+                                    {
+                                        <option value="@cat" selected="@(selectedCategory == cat)">@cat</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-search me-1"></i>Filtrele
+                                </button>
+                            </div>
+                            @if (!string.IsNullOrEmpty(selectedCategory))
+                            {
+                                <div class="col-auto">
+                                    <a asp-action="CreateExam" class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-x-circle me-1"></i>Temizle
+                                    </a>
+                                </div>
+                            }
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Ana form (soru seçimi + submit) -->
+                <form asp-action="CreateExam" method="post">
+                    @Html.AntiForgeryToken()
+                    <!-- Gizli alanlar: title ve duration değerlerini tekrar gönder -->
+                    <input type="hidden" name="Title" value="@Model.Title" id="hiddenTitle" />
+                    <input type="hidden" name="DurationInMinutes" value="@Model.DurationInMinutes" id="hiddenDuration" />
+
+                    @if (!Model.AvailableQuestions.Any())
+                    {
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            @if (!string.IsNullOrEmpty(selectedCategory))
+                            {
+                                <text>Bu kategoride soru bulunamadı. </text>
+                                <a asp-action="CreateExam" class="alert-link">Tüm soruları göster</a>
+                            }
+                            else
+                            {
+                                <text>Soru Bankasında hiç soru yok. Önce </text>
+                                <a asp-action="CreateQuestion" class="alert-link">soru oluşturun</a><text>.</text>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <span asp-validation-for="SelectedQuestionIds" class="text-danger small d-block mb-2"></span>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 50px;">
+                                            <input type="checkbox" id="selectAll" class="form-check-input" title="Tümünü Seç" />
+                                        </th>
+                                        <th>Soru</th>
+                                        <th style="width: 120px;">Kategori</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (int i = 0; i < Model.AvailableQuestions.Count; i++)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <input type="checkbox"
+                                                       name="SelectedQuestionIds"
+                                                       value="@Model.AvailableQuestions[i].QuestionId"
+                                                       class="form-check-input question-checkbox"
+                                                       @(Model.AvailableQuestions[i].IsSelected ? "checked" : "") />
+                                            </td>
+                                            <td>@Model.AvailableQuestions[i].Content</td>
+                                            <td><span class="badge bg-secondary">@Model.AvailableQuestions[i].Category</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <p class="text-muted small">
+                            <span id="selectedCount">0</span> / @Model.AvailableQuestions.Count soru seçildi
+                        </p>
+                    }
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle me-1"></i>Sınavı Oluştur
+                        </button>
+                        <a asp-action="Exams" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Geri Dön
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Üst formdaki Title/Duration değerlerini alt formun hidden alanlarına senkronize et
+        (function () {
+            const titleInput = document.querySelector('input[asp-for="Title"], input[name="Title"]:not([type="hidden"])');
+            const durationInput = document.querySelector('input[asp-for="DurationInMinutes"], input[name="DurationInMinutes"]:not([type="hidden"])');
+            const hiddenTitle = document.getElementById('hiddenTitle');
+            const hiddenDuration = document.getElementById('hiddenDuration');
+
+            if (titleInput && hiddenTitle) {
+                titleInput.addEventListener('input', function () {
+                    hiddenTitle.value = this.value;
+                });
+            }
+            if (durationInput && hiddenDuration) {
+                durationInput.addEventListener('input', function () {
+                    hiddenDuration.value = this.value;
+                });
+            }
+        })();
+
+        // "Tümünü Seç" checkbox'ı
+        document.getElementById('selectAll')?.addEventListener('change', function () {
+            const checkboxes = document.querySelectorAll('.question-checkbox');
+            checkboxes.forEach(cb => cb.checked = this.checked);
+            updateCount();
+        });
+
+        // Seçim sayacı güncelle
+        function updateCount() {
+            const checked = document.querySelectorAll('.question-checkbox:checked').length;
+            const counter = document.getElementById('selectedCount');
+            if (counter) counter.textContent = checked;
+        }
+
+        // Her checkbox değişikliğinde sayacı güncelle
+        document.querySelectorAll('.question-checkbox').forEach(cb => {
+            cb.addEventListener('change', updateCount);
+        });
+
+        // Sayfa yüklendiğinde sayacı güncelle
+        updateCount();
+    </script>
+}

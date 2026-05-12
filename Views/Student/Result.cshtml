@@ -1,0 +1,141 @@
+@model ExamResultViewModel
+@{
+    ViewData["Title"] = "Sınav Sonucu";
+    var scoreClass = Model.ScorePercentage >= 70 ? "text-success" :
+                     Model.ScorePercentage >= 50 ? "text-warning" : "text-danger";
+    var scoreBgClass = Model.ScorePercentage >= 70 ? "bg-success" :
+                       Model.ScorePercentage >= 50 ? "bg-warning" : "bg-danger";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+
+        <!-- Puan Özeti -->
+        <div class="card shadow border-0 mb-4">
+            <div class="card-body text-center p-5">
+                <h2 class="mb-3"><i class="bi bi-clipboard-data me-2"></i>Sınav Sonucu</h2>
+                <h3 class="text-muted mb-4">@Model.ExamTitle</h3>
+
+                <div class="display-1 fw-bold @scoreClass mb-3">
+                    %@Model.ScorePercentage
+                </div>
+
+                <div class="row justify-content-center g-4 mt-2">
+                    <div class="col-auto">
+                        <div class="card border-0 bg-success bg-opacity-10 px-4 py-3">
+                            <div class="text-center">
+                                <i class="bi bi-check-circle text-success fs-3"></i>
+                                <h4 class="text-success mb-0">@Model.CorrectAnswers</h4>
+                                <small class="text-muted">Doğru</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <div class="card border-0 bg-danger bg-opacity-10 px-4 py-3">
+                            <div class="text-center">
+                                <i class="bi bi-x-circle text-danger fs-3"></i>
+                                <h4 class="text-danger mb-0">@Model.WrongAnswers</h4>
+                                <small class="text-muted">Yanlış</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <div class="card border-0 bg-primary bg-opacity-10 px-4 py-3">
+                            <div class="text-center">
+                                <i class="bi bi-hash text-primary fs-3"></i>
+                                <h4 class="text-primary mb-0">@Model.TotalQuestions</h4>
+                                <small class="text-muted">Toplam</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="text-muted mt-3">
+                    <i class="bi bi-calendar me-1"></i>
+                    @Model.DateTaken.ToLocalTime().ToString("dd MMMM yyyy HH:mm")
+                </p>
+            </div>
+        </div>
+
+        <!-- Detaylı İnceleme -->
+        @if (Model.ReviewItems.Any())
+        {
+            <h4 class="mb-3"><i class="bi bi-search me-2"></i>Detaylı İnceleme</h4>
+
+            @foreach (var item in Model.ReviewItems)
+            {
+                var borderClass = item.IsCorrect ? "border-success" : "border-danger";
+                var headerClass = item.IsCorrect ? "bg-success bg-opacity-10" : "bg-danger bg-opacity-10";
+                var icon = item.IsCorrect ? "bi-check-circle-fill text-success" : "bi-x-circle-fill text-danger";
+
+                <div class="card mb-3 @borderClass">
+                    <div class="card-header @headerClass d-flex justify-content-between align-items-center">
+                        <span>
+                            <i class="bi @icon me-2"></i>
+                            <strong>Soru @item.QuestionNumber</strong>
+                        </span>
+                        <span class="badge @(item.IsCorrect ? "bg-success" : "bg-danger")">
+                            @(item.IsCorrect ? "Doğru" : "Yanlış")
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <p class="fw-semibold mb-3">@item.Content</p>
+
+                        <div class="row g-2">
+                            @foreach (var opt in new[] { ("A", item.OptionA), ("B", item.OptionB), ("C", item.OptionC), ("D", item.OptionD) })
+                            {
+                                var isCorrectOpt = opt.Item1 == item.CorrectOption;
+                                var isStudentOpt = opt.Item1 == item.StudentAnswer;
+                                var optClass = "";
+
+                                if (isCorrectOpt)
+                                {
+                                    optClass = "list-group-item-success";
+                                }
+                                else if (isStudentOpt && !item.IsCorrect)
+                                {
+                                    optClass = "list-group-item-danger";
+                                }
+
+                                <div class="col-md-6">
+                                    <div class="list-group-item @optClass d-flex align-items-center">
+                                        <span class="badge @(isCorrectOpt ? "bg-success" : "bg-secondary") me-2">@opt.Item1</span>
+                                        <span>@opt.Item2</span>
+                                        @if (isCorrectOpt)
+                                        {
+                                            <i class="bi bi-check-circle-fill text-success ms-auto"></i>
+                                        }
+                                        @if (isStudentOpt && !item.IsCorrect)
+                                        {
+                                            <i class="bi bi-x-circle-fill text-danger ms-auto"></i>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="mt-2 small">
+                            <span class="text-muted">Sizin cevabınız: </span>
+                            <strong class="@(item.IsCorrect ? "text-success" : "text-danger")">
+                                @(string.IsNullOrEmpty(item.StudentAnswer) ? "Boş" : item.StudentAnswer)
+                            </strong>
+                            @if (!item.IsCorrect)
+                            {
+                                <span class="text-muted"> | Doğru cevap: </span>
+                                <strong class="text-success">@item.CorrectOption</strong>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+
+        <!-- Geri Dönüş -->
+        <div class="text-center mt-4">
+            <a asp-action="Index" class="btn btn-primary btn-lg">
+                <i class="bi bi-house me-1"></i>Ana Sayfaya Dön
+            </a>
+        </div>
+
+    </div>
+</div>

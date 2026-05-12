@@ -1,0 +1,129 @@
+@model List<ExamResult>
+@{
+    ViewData["Title"] = "Sınav Sonuçları";
+    var searchTerm = ViewBag.SearchTerm as string;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-clipboard-data me-2"></i>Sınav Sonuçları</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Panele Dön
+    </a>
+</div>
+
+<!-- Arama Çubuğu -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body py-2">
+        <form asp-action="ExamResults" method="get" class="row g-2 align-items-center">
+            <div class="col-auto">
+                <label class="col-form-label fw-semibold">
+                    <i class="bi bi-search me-1"></i>Öğrenci Ara:
+                </label>
+            </div>
+            <div class="col-auto">
+                <div class="input-group input-group-sm" style="min-width: 250px;">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <input type="text" name="searchTerm" class="form-control"
+                           value="@searchTerm" placeholder="Öğrenci adına göre arayın..." />
+                </div>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-search me-1"></i>Ara
+                </button>
+            </div>
+            @if (!string.IsNullOrEmpty(searchTerm))
+            {
+                <div class="col-auto">
+                    <a asp-action="ExamResults" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-x-circle me-1"></i>Temizle
+                    </a>
+                </div>
+            }
+        </form>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(searchTerm))
+{
+    <div class="alert alert-info py-2">
+        <i class="bi bi-search me-1"></i>
+        "<strong>@searchTerm</strong>" için <strong>@Model.Count</strong> sonuç bulundu.
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        @if (!string.IsNullOrEmpty(searchTerm))
+        {
+            <text>Aramanızla eşleşen kayıt bulunamadı.</text>
+        }
+        else
+        {
+            <text>Henüz sınav sonucu bulunmamaktadır.</text>
+        }
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th style="width: 60px;">#</th>
+                            <th>Öğrenci Adı</th>
+                            <th>Sınav Başlığı</th>
+                            <th style="width: 100px;">Doğru</th>
+                            <th style="width: 100px;">Toplam</th>
+                            <th style="width: 130px;">Başarı %</th>
+                            <th style="width: 160px;">Tarih</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var result in Model)
+                        {
+                            // Başarı yüzdesine göre renk belirle
+                            var scoreClass = result.ScorePercentage >= 70 ? "bg-success" :
+                                             result.ScorePercentage >= 50 ? "bg-warning text-dark" : "bg-danger";
+                            <tr>
+                                <td>@result.Id</td>
+                                <td>
+                                    <i class="bi bi-person-circle text-primary me-1"></i>
+                                    <strong>@result.User.Username</strong>
+                                </td>
+                                <td>
+                                    <i class="bi bi-journal-text text-success me-1"></i>
+                                    @result.Exam.Title
+                                </td>
+                                <td>
+                                    <span class="badge bg-success">@result.CorrectAnswers</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">@result.TotalQuestions</span>
+                                </td>
+                                <td>
+                                    <span class="badge @scoreClass fs-6">
+                                        %@result.ScorePercentage.ToString("F0")
+                                    </span>
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        <i class="bi bi-calendar me-1"></i>
+                                        @result.DateTaken.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                                    </small>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <p class="text-muted mt-2">
+        <small>Toplam <strong>@Model.Count</strong> sınav sonucu listelenmektedir.</small>
+    </p>
+}

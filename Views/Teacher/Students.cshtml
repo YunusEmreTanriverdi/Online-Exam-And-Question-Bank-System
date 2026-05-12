@@ -1,0 +1,123 @@
+@model List<User>
+@{
+    ViewData["Title"] = "Öğrenci Listesi";
+    var searchTerm = ViewBag.SearchTerm as string;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-people me-2"></i>Öğrenci Listesi</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Panele Dön
+    </a>
+</div>
+
+<!-- Arama Çubuğu -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body py-2">
+        <form asp-action="Students" method="get" class="row g-2 align-items-center">
+            <div class="col-auto">
+                <label class="col-form-label fw-semibold">
+                    <i class="bi bi-search me-1"></i>Öğrenci Ara:
+                </label>
+            </div>
+            <div class="col-auto">
+                <div class="input-group input-group-sm" style="min-width: 250px;">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <input type="text" name="searchTerm" class="form-control"
+                           value="@searchTerm" placeholder="Kullanıcı adı girin..." />
+                </div>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-search me-1"></i>Ara
+                </button>
+            </div>
+            @if (!string.IsNullOrEmpty(searchTerm))
+            {
+                <div class="col-auto">
+                    <a asp-action="Students" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-x-circle me-1"></i>Temizle
+                    </a>
+                </div>
+            }
+        </form>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(searchTerm))
+{
+    <div class="alert alert-info py-2">
+        <i class="bi bi-search me-1"></i>
+        "<strong>@searchTerm</strong>" araması için <strong>@Model.Count</strong> sonuç bulundu.
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        @if (!string.IsNullOrEmpty(searchTerm))
+        {
+            <text>Aramanızla eşleşen kayıt bulunamadı.</text>
+        }
+        else
+        {
+            <text>Sistemde kayıtlı öğrenci bulunmamaktadır.</text>
+        }
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th style="width: 60px;">#</th>
+                            <th>Kullanıcı Adı</th>
+                            <th style="width: 120px;">Rol</th>
+                            <th style="width: 150px;">Sınav Geçmişi</th>
+                            <th style="width: 100px;">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var student in Model)
+                        {
+                            <tr>
+                                <td>@student.Id</td>
+                                <td>
+                                    <i class="bi bi-person-circle text-primary me-1"></i>
+                                    <strong>@student.Username</strong>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">
+                                        <i class="bi bi-mortarboard me-1"></i>Öğrenci
+                                    </span>
+                                </td>
+                                <td>
+                                    <a asp-action="ExamResults" asp-route-searchTerm="@student.Username"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-bar-chart me-1"></i>Sonuçları Gör
+                                    </a>
+                                </td>
+                                <td>
+                                    <form asp-action="DeleteStudent" asp-route-id="@student.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu öğrenciyi ve tüm sınav sonuçlarını silmek istediğinize emin misiniz?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash me-1"></i>Sil
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <p class="text-muted mt-2">
+        <small>Toplam <strong>@Model.Count</strong> öğrenci listelenmektedir.</small>
+    </p>
+}

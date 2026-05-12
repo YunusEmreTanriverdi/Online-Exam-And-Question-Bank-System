@@ -1,0 +1,95 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Giriş Yap";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card shadow border-0">
+            <div class="card-header bg-primary text-white text-center py-3">
+                <h4 class="mb-0"><i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap</h4>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Login" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <!-- Genel hata mesajı -->
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <!-- Başarı mesajı (Register'dan yönlendirme) -->
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success">
+                            <i class="bi bi-check-circle me-1"></i>@TempData["SuccessMessage"]
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="Username" class="form-label fw-semibold"></label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-person"></i></span>
+                            <input asp-for="Username" class="form-control" placeholder="Kullanıcı adınızı girin" autofocus />
+                        </div>
+                        <span asp-validation-for="Username" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                            <input asp-for="Password" class="form-control" id="loginPassword" placeholder="Şifrenizi girin" />
+                            <button class="btn btn-outline-secondary" type="button" id="togglePassword" tabindex="-1" title="Şifreyi Göster/Gizle">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Giriş Yap
+                    </button>
+                </form>
+
+                <hr />
+                <p class="text-center mb-0">
+                    Hesabınız yok mu?
+                    <a asp-action="Register" class="text-decoration-none fw-semibold">Kayıt Ol</a>
+                </p>
+            </div>
+        </div>
+
+        <!-- Demo hesap bilgileri -->
+        <div class="card mt-3 border-info">
+            <div class="card-body">
+                <h6 class="card-title text-info"><i class="bi bi-info-circle me-1"></i>Demo Hesaplar</h6>
+                <div class="row">
+                    <div class="col-6">
+                        <small class="text-muted d-block">Öğretmen:</small>
+                        <code>teacher / Teacher123!</code>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block">Öğrenci:</small>
+                        <code>student / Student123!</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const togglePassword = document.getElementById('togglePassword');
+        const passwordInput = document.getElementById('loginPassword');
+
+        if (togglePassword && passwordInput) {
+            togglePassword.addEventListener('click', function () {
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                const icon = this.querySelector('i');
+                icon.classList.toggle('bi-eye');
+                icon.classList.toggle('bi-eye-slash');
+            });
+        }
+    </script>
+}

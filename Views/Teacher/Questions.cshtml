@@ -1,0 +1,126 @@
+@model List<Question>
+@{
+    ViewData["Title"] = "Soru Bankası";
+    var categories = ViewBag.Categories as List<string> ?? new List<string>();
+    var selectedCategory = ViewBag.SelectedCategory as string;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-question-circle me-2"></i>Soru Bankası</h2>
+    <a asp-action="CreateQuestion" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i>Yeni Soru Ekle
+    </a>
+</div>
+
+<!-- Kategori Filtreleme Alanı -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body py-2">
+        <form asp-action="Questions" method="get" class="row g-2 align-items-center">
+            <div class="col-auto">
+                <label class="col-form-label fw-semibold">
+                    <i class="bi bi-funnel me-1"></i>Kategoriye Göre Filtrele:
+                </label>
+            </div>
+            <div class="col-auto">
+                <select name="category" class="form-select form-select-sm" style="min-width: 200px;">
+                    <option value="">-- Tüm Kategoriler --</option>
+                    @foreach (var cat in categories)
+                    {
+                        <option value="@cat" selected="@(selectedCategory == cat)">@cat</option>
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-search me-1"></i>Filtrele
+                </button>
+            </div>
+            @if (!string.IsNullOrEmpty(selectedCategory))
+            {
+                <div class="col-auto">
+                    <a asp-action="Questions" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-x-circle me-1"></i>Filtreyi Temizle
+                    </a>
+                </div>
+            }
+        </form>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(selectedCategory))
+{
+    <div class="alert alert-info py-2">
+        <i class="bi bi-funnel-fill me-1"></i>
+        <strong>@selectedCategory</strong> kategorisine ait sorular gösteriliyor.
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-2"></i>
+        @if (!string.IsNullOrEmpty(selectedCategory))
+        {
+            <text>Bu kategoride soru bulunamadı.</text>
+        }
+        else
+        {
+            <text>Henüz soru eklenmemiş. İlk sorunuzu ekleyerek başlayın!</text>
+        }
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th style="width: 50px;">#</th>
+                            <th>Soru</th>
+                            <th style="width: 120px;">Kategori</th>
+                            <th style="width: 100px;">Doğru Şık</th>
+                            <th style="width: 150px;">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var question in Model)
+                        {
+                            <tr>
+                                <td>@question.Id</td>
+                                <td>
+                                    @if (question.Content.Length > 80)
+                                    {
+                                        @question.Content.Substring(0, 80)<text>...</text>
+                                    }
+                                    else
+                                    {
+                                        @question.Content
+                                    }
+                                </td>
+                                <td><span class="badge bg-secondary">@question.Category</span></td>
+                                <td><span class="badge bg-success fs-6">@question.CorrectOption</span></td>
+                                <td>
+                                    <a asp-action="EditQuestion" asp-route-id="@question.Id"
+                                       class="btn btn-sm btn-outline-warning" title="Düzenle">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form asp-action="DeleteQuestion" asp-route-id="@question.Id"
+                                          method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu soruyu silmek istediğinize emin misiniz?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <p class="text-muted mt-2"><small>Toplam <strong>@Model.Count</strong> soru bulunmaktadır.</small></p>
+}
