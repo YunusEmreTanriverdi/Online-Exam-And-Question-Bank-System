@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\build\WebProgrammingProject.props" />
-</Project>
